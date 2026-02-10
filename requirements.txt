@@ -1,0 +1,37 @@
+# Core LlamaIndex
+llama-index-core==0.14.13
+llama-index-llms-ollama
+llama-index-embeddings-huggingface
+llama-index-vector-stores-opensearch
+
+# Tools
+llama-index-tools-arxiv
+llama-index-tools-duckduckgo
+feedparser
+PyGithub
+
+# Vector Store
+opensearch-py
+
+# ML Libraries
+sentence-transformers
+torch
+transformers
+
+# Utilities
+python-dotenv
+pydantic
+pyyaml
+click
+rich
+tqdm
+
+# Development
+jupyter
+ipykernel
+pytest
+black
+flake8
+
+# Optional: GPU support
+# torch-cuda  # Uncomment if you have NVIDIA GPU
