@@ -1,0 +1,8 @@
+# RAG generated data
+data/cache/
+data/documents/
+
+# env + python junk
+.env
+__pycache__/
+*.log
