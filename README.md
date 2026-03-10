@@ -14,7 +14,7 @@ It implements the architecture from that post (AgentRunner, AgentWorker, externa
 
 - **RAG over your documents** — Put PDFs (or other docs) in `data/documents/`. They are embedded and stored in OpenSearch. The agent can query this knowledge base when your question is about internal or technical content.
 - **External search** — The agent can call **arXiv** (research papers) and **DuckDuckGo** (web search) when it needs up-to-date or public information.
-- **ReAct agent** — A single LLM (Ollama/Mistral by default) reasons step-by-step and chooses which tool to use (knowledge base, arXiv, or DuckDuckGo) for each query.
+- **ReAct agent** — A single LLM reasons step-by-step and chooses which tool to use (knowledge base, arXiv, or DuckDuckGo) for each query. By default the LLM is **Groq** (e.g. Llama 3.3 70B); you can switch to **Ollama** (local Mistral or other models) via configuration.
 
 All of this is configurable (model, embeddings, OpenSearch, agent settings) via config modules and environment variables.
 
@@ -51,13 +51,13 @@ You (Jupyter notebook or script)
          ▼
 ┌─────────────────┐
 │  OpenSearch     │  ← Vector store (embeddings + metadata)
-│  Ollama (LLM)   │  ← Local Mistral (or other model)
+│  LLM: Groq API  │  ← Default (or Ollama if USE_GROQ=false)
 └─────────────────┘
 ```
 
 **Execution flow:**
 
-1. **Setup** — Configure LLM (Ollama) and embedding model (e.g. HuggingFace BGE).
+1. **Setup** — Configure LLM (Groq by default, or Ollama) and embedding model (e.g. HuggingFace BGE).
 2. **Index** — Load documents from a folder, embed them, and store vectors in OpenSearch.
 3. **Create agent** — Build a ReAct agent with three tools: your RAG index, arXiv, and DuckDuckGo.
 4. **Chat** — Send a question; the agent decides when to use the knowledge base vs search and returns the answer.
@@ -69,7 +69,8 @@ You (Jupyter notebook or script)
 Portable, open-source implementation you can run **outside of AWS SageMaker**. Uses:
 
 - **LlamaIndex** — Agent, tools, and vector index.
-- **Ollama** — Local LLM (e.g. Mistral).
+- **Groq** — Default LLM via API (e.g. Llama 3.3 70B). Set `USE_GROQ=true` and `GROQ_API_KEY` in `.env`.
+- **Ollama** — Optional local LLM (e.g. Mistral). Set `USE_GROQ=false` and uncomment the Ollama service in `docker-compose.yml` if you want to run it in Docker.
 - **OpenSearch** — Vector store for your documents (Docker).
 - **Config** — Dataclasses in `config/`; override with `.env` when wired in.
 
@@ -81,22 +82,23 @@ Portable, open-source implementation you can run **outside of AWS SageMaker**. U
 opensource-agentic-rag/
 ├── config/                 # Configuration
 │   ├── agent_config.py     # Agent settings (top-k, tool description, max iterations)
-│   ├── llm_config.py       # LLM and embedding model settings
+│   ├── llm_config.py       # LLM (Groq/Ollama) and embedding model settings
 │   └── opensearch_config.py
 ├── data/
 │   ├── cache/              # Embedding cache (generated)
 │   └── documents/          # Source documents for RAG (e.g. PDFs)
+├── notebooks/              # Jupyter notebooks (mounted in Docker; create locally if needed)
 ├── scripts/
-│   └── health_check.py     # Health check for OpenSearch and Ollama
+│   └── health_check.py     # Health check for OpenSearch and LLM (Groq or Ollama)
 ├── src/
 │   ├── agent/              # Agent logic
-│   │   └── react_agent.py  # AgenticRAG: setup, index, create_agent, chat
+│   │   └── react_agent.py  # AgenticRAG: setup, index_documents, create_agent, chat
 │   ├── utils/
 │   │   └── logger.py
 │   └── vector_store/       # OpenSearch integration
 │       └── opensearch_manager.py
-├── .env.example            # Example environment variables
-├── docker-compose.yml      # OpenSearch, Ollama, Jupyter app
+├── .env.example            # Example environment variables (copy to .env)
+├── docker-compose.yml      # OpenSearch + app (Jupyter); Ollama optional
 ├── Dockerfile
 ├── Makefile
 ├── README.md
@@ -107,14 +109,20 @@ opensource-agentic-rag/
 
 ## Getting started
 
-1. **Clone** the repo and copy `.env.example` to `.env`. Adjust variables if needed (see `config/` and `.env.example`).
-2. **Start services:** `make up` — builds and runs OpenSearch, Ollama, and the app (Jupyter). Wait for services to be ready; the Makefile will pull the Mistral model.
+1. **Clone** the repo and copy `.env.example` to `.env`. Set `GROQ_API_KEY` (get one at [console.groq.com](https://console.groq.com)) if using Groq, or set `USE_GROQ=false` and use Ollama. See `config/` and `.env.example` for all options (OpenSearch, embedding model, agent settings, optional `GROQ_MODEL`).
+2. **Start services:** `make up` — builds and runs OpenSearch and the app (Jupyter). Ollama is not started by default; the app uses Groq. Wait for services to be ready.
 3. **Open Jupyter Lab** at `http://localhost:8888` (URLs printed by `make up`).
 4. **Run the agent** in a notebook:
    - Instantiate `AgenticRAG`, call `setup()`, then `index_documents()` (point to `./data/documents` or your path), then `create_agent()`.
    - Use `chat("Your question here")` to query.
 
-See `config/`, `.env.example`, and `requirements.txt` for full setup. Run `scripts/health_check.py` to verify OpenSearch and Ollama.
+**Useful commands:**
+
+- `make health` — Verify OpenSearch and LLM (Groq or Ollama) via `scripts/health_check.py`.
+- `make test-groq` — Quick test that Groq API is reachable.
+- `make jupyter` — Show OpenSearch and Jupyter URLs and LLM in use.
+
+See `config/`, `.env.example`, and `requirements.txt` for full setup.
 
 ---
 

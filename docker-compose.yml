@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # OpenSearch
   opensearch:
@@ -34,24 +32,40 @@ services:
       retries: 5
       start_period: 60s
 
-  # Ollama (LLM Service)
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
-    volumes:
-      - ollama-data:/root/.ollama
-    ports:
-      - "11434:11434"
-    networks:
-      - rag-network
-    # For GPU support, uncomment:
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
+  # OpenSearch Dashboards (optional - uncomment if needed)
+  # opensearch-dashboards:
+  #   image: opensearchproject/opensearch-dashboards:2.11.1
+  #   container_name: opensearch-dashboards
+  #   ports:
+  #     - "5601:5601"
+  #   environment:
+  #     - 'OPENSEARCH_HOSTS=["http://opensearch:9200"]'
+  #     - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+  #   networks:
+  #     - rag-network
+  #   depends_on:
+  #     opensearch:
+  #       condition: service_healthy
+
+  # Ollama (LLM Service) - COMMENTED OUT (using Groq API instead)
+  # Uncomment this section if you want to switch back to local Ollama
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   volumes:
+  #     - ollama-data:/root/.ollama
+  #   ports:
+  #     - "11434:11434"
+  #   networks:
+  #     - rag-network
+  #   # For GPU support:
+  #   # deploy:
+  #   #   resources:
+  #   #     reservations:
+  #   #       devices:
+  #   #         - driver: nvidia
+  #   #           count: 1
+  #   #           capabilities: [gpu]
 
   # Python App (Jupyter + Agent)
   app:
@@ -73,20 +87,24 @@ services:
     environment:
       - OPENSEARCH_HOST=opensearch
       - OPENSEARCH_PORT=9200
+      # OLLAMA_BASE_URL not needed with Groq, but keeping for backward compatibility
       - OLLAMA_BASE_URL=http://ollama:11434
       - PYTHONUNBUFFERED=1
+      # Groq environment variables (loaded from .env file)
+      - USE_GROQ=${USE_GROQ:-true}
+      - GROQ_API_KEY=${GROQ_API_KEY}
     networks:
       - rag-network
     depends_on:
       opensearch:
         condition: service_healthy
-      ollama:
-        condition: service_started
+      # Removed ollama dependency since using Groq
     command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root --NotebookApp.token=''
 
 volumes:
   opensearch-data:
     driver: local
+  # ollama-data volume not needed with Groq, but keeping for if you switch back
   ollama-data:
     driver: local
 

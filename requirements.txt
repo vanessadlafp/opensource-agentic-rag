@@ -1,6 +1,7 @@
 # Core LlamaIndex
 llama-index-core==0.14.13
 llama-index-llms-ollama
+llama-index-llms-groq
 llama-index-embeddings-huggingface
 llama-index-vector-stores-opensearch
 

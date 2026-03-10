@@ -32,26 +32,40 @@ class AgenticRAG:
         
         self.agent = None
         self.index = None
+
+def setup(self):
+    """Initialize all components"""
+    logger.info("Setting up Agentic RAG system...")
+    
+    # Setup LLM - check if using Groq
+    if self.llm_config.use_groq:
+        from llama_index.llms.groq import Groq
         
-    def setup(self):
-        """Initialize all components"""
-        logger.info("Setting up Agentic RAG system...")
+        if not self.llm_config.groq_api_key:
+            raise ValueError("GROQ_API_KEY not found in environment variables")
         
-        # Setup LLM
+        Settings.llm = Groq(
+            model=self.llm_config.groq_model,  # Use from config
+            api_key=self.llm_config.groq_api_key,
+            temperature=self.llm_config.temperature
+        )
+        logger.info(f"✅ Using Groq API ({self.llm_config.groq_model})")
+    else:
         Settings.llm = Ollama(
             model=self.llm_config.model_name,
             base_url=self.llm_config.base_url,
             request_timeout=self.llm_config.request_timeout,
             temperature=self.llm_config.temperature
         )
-        
-        # Setup embeddings
-        Settings.embed_model = HuggingFaceEmbedding(
-            model_name=self.embedding_config.model_name,
-            cache_folder=self.embedding_config.cache_folder
-        )
-        
-        logger.info("✅ LLM and embeddings configured")
+        logger.info(f"✅ Using Ollama ({self.llm_config.model_name})")
+    
+    # Setup embeddings (still local)
+    Settings.embed_model = HuggingFaceEmbedding(
+        model_name=self.embedding_config.model_name,
+        cache_folder=self.embedding_config.cache_folder
+    )
+    
+    logger.info("✅ LLM and embeddings configured")
         
     def index_documents(self, document_path: str = "./data/documents"):
         """Index documents into OpenSearch"""
